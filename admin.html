@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RUWANS LUXE | Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f3ef;
+            color: #222;
+        }
+
+        header {
+            background: #171717;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            letter-spacing: 3px;
+            margin: 0;
+        }
+
+        header p {
+            color: #d4b477;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1000px;
+            margin: 30px auto;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        h2 {
+            color: #9a783d;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            margin: 9px 0 18px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #171717;
+            color: white;
+            border: none;
+            padding: 13px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background: #9a783d;
+        }
+
+        .logout {
+            background: #9b2929;
+        }
+
+        .product {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .product img {
+            width: 85px;
+            height: 85px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .delete-button {
+            background: #a52a2a;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #message {
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        a {
+            color: #9a783d;
+        }
+
+        @media(max-width: 600px) {
+            .product {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>RUWANS LUXE</h1>
+    <p>Luxury is a Lifestyle</p>
+    <h3>Administration Dashboard</h3>
+</header>
+
+<div class="container">
+
+    <!-- LOGIN SECTION -->
+
+    <section class="panel" id="loginSection">
+
+        <h2>Administrator Login</h2>
+
+        <form id="loginForm">
+
+            <label>Email Address</label>
+            <input
+                type="email"
+                id="adminEmail"
+                required
+                placeholder="Administrator email"
+            >
+
+            <label>Password</label>
+            <input
+                type="password"
+                id="adminPassword"
+                required
+                placeholder="Your password"
+            >
+
+            <button type="submit">Login</button>
+
+        </form>
+
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+
+    <section id="dashboard" class="hidden">
+
+        <div class="panel">
+
+            <h2>Welcome to Your Admin Dashboard</h2>
+
+            <p>Manage your RUWANS LUXE products here.</p>
+
+            <button class="logout" id="logoutButton">
+                Logout
+            </button>
+
+        </div>
+
+        <!-- ADD PRODUCT -->
+
+        <div class="panel">
+
+            <h2>Add New Product</h2>
+
+            <form id="productForm">
+
+                <label>Product Name</label>
+
+                <input
+                    type="text"
+                    id="productName"
+                    required
+                    placeholder="Enter product name"
+                >
+
+                <label>Product Category</label>
+
+                <select id="productCategory" required>
+
+                    <option value="">Select category</option>
+
+                    <option value="Fashion">Fashion</option>
+
+                    <option value="Beauty">Beauty</option>
+
+                    <option value="Electronics">Electronics</option>
+
+                </select>
+
+                <label>Product Price (KSh)</label>
+
+                <input
+                    type="number"
+                    id="productPrice"
+                    min="0"
+                    step="0.01"
+                    required
+                    placeholder="Enter price"
+                >
+
+                <label>Product Picture</label>
+
+                <input
+                    type="file"
+                    id="productImage"
+                    accept="image/*"
+                    required
+                >
+
+                <button type="submit" id="saveButton">
+                    SAVE PRODUCT
+                </button>
+
+            </form>
+
+            <p id="message"></p>
+
+        </div>
+
+        <!-- PRODUCT LIST -->
+
+        <div class="panel">
+
+            <h2>Available Products</h2>
+
+            <div id="adminProductList">
+                Loading products...
+            </div>
+
+        </div>
+
+    </section>
+
+    <p>
+        <a href="index.html">Return to RUWANS LUXE Store</a>
+    </p>
+
+</div>
+
+<!-- SUPABASE CONNECTION -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="supabase-config.js"></script>
+
+<script>
+
+    // ==================================
+    // ELEMENTS
+    // ==================================
+
+    const loginSection = document.getElementById("loginSection");
+    const dashboard = document.getElementById("dashboard");
+    const message = document.getElementById("message");
+
+    let currentUser = null;
+
+
+    // ==================================
+    // CHECK ADMIN ACCOUNT
+    // ==================================
+
+    async function checkLogin() {
+
+        const { data, error } =
+            await supabaseClient.auth.getSession();
+
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        if (data.session) {
+
+            currentUser = data.session.user;
+
+            showDashboard();
+
+        } else {
+
+            showLogin();
+
+        }
+
+    }
+
+
+    // ==================================
+    // SHOW LOGIN
+    // ==================================
+
+    function showLogin() {
+
+        loginSection.classList.remove("hidden");
+        dashboard.classList.add("hidden");
+
+    }
+
+
+    // ==================================
+    // SHOW DASHBOARD
+    // ==================================
+
+    function showDashboard() {
+
+        loginSection.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+
+        loadAdminProducts();
+
+    }
+
+
+    // ==================================
+    // ADMIN LOGIN
+    // ==================================
+
+    document.getElementById("loginForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const email =
+                document.getElementById("adminEmail").value;
+
+            const password =
+                document.getElementById("adminPassword").value;
+
+            message.textContent = "Logging in...";
+
+            const { data, error } =
+                await supabaseClient.auth.signInWithPassword({
+                    email: email,
+                    password: password
+                });
+
+            if (error) {
+
+                message.textContent = error.message;
+
+                return;
+
+            }
+
+            currentUser = data.user;
+
+            message.textContent = "";
+
+            showDashboard();
+
+        });
+
+
+    // ==================================
+    // LOGOUT
+    // ==================================
+
+    document.getElementById("logoutButton")
+        .addEventListener("click", async function() {
+
+            await supabaseClient.auth.signOut();
+
+            currentUser = null;
+
+            showLogin();
+
+        });
+
+
+    // ==================================
+    // ADD PRODUCT
+    // ==================================
+
+    document.getElementById("productForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            if (!currentUser) {
+
+                alert("Please log in first.");
+
+                return;
+
+            }
+
+            const name =
+                document.getElementById("productName").value.trim();
+
+            const category =
+                document.getElementById("productCategory").value;
+
+            const price =
+                Number(document.getElementById("productPrice").value);
+
+            const imageFile =
+                document.getElementById("productImage").files[0];
+
+            const saveButton =
+                document.getElementById("saveButton");
+
+            if (!imageFile) {
+
+                message.textContent = "Please select a product picture.";
+
+                return;
+
+            }
+
+            if (!imageFile.type.startsWith("image/")) {
+
+                message.textContent = "Please select a valid image.";
+
+                return;
+
+            }
+
+            if (imageFile.size > 5 * 1024 * 1024) {
+
+                message.textContent = "Image must be smaller than 5 MB.";
+
+                return;
+
+            }
+
+            saveButton.disabled = true;
+            message.textContent = "Uploading product picture...";
+
+            try {
+
+                // Create a unique image filename
+
+                const extension =
+                    imageFile.name.split(".").pop().toLowerCase();
+
+                const fileName =
+                    crypto.randomUUID() + "." + extension;
+
+                // Upload picture to Supabase Storage
+
+                const { data: uploadData, error: uploadError } =
+                    await supabaseClient.storage
+                        .from("product-images")
+                        .upload(fileName, imageFile, {
+                            contentType: imageFile.type,
+                            upsert: false
+                        });
+
+                if (uploadError) {
+                    throw uploadError;
+                }
+
+                // Get public image URL
+
+                const { data: publicData } =
+                    supabaseClient.storage
+                        .from("product-images")
+                        .getPublicUrl(uploadData.path);
+
+                const imageURL = publicData.publicUrl;
+
+                // Save product information to database
+
+                const { error: insertError } =
+                    await supabaseClient
+                        .from("products")
+                        .insert([{
+                            name: name,
+                            category: category,
+                            price: price,
+                            image_url: imageURL
+                        }]);
+
+                if (insertError) {
+                    throw insertError;
+                }
+
+                message.textContent =
+                    "Product successfully added to RUWANS LUXE!";
+
+                document.getElementById("productForm").reset();
+
+                loadAdminProducts();
+
+            } catch (error) {
+
+                console.error(error);
+
+                message.textContent =
+                    "Error: " + error.message;
+
+            } finally {
+
+                saveButton.disabled = false;
+
+            }
+
+        });
+
+
+    // ==================================
+    // LOAD PRODUCTS
+    // ==================================
+
+    async function loadAdminProducts() {
+
+        const list =
+            document.getElementById("adminProductList");
+
+        list.textContent = "Loading products...";
+
+        const { data, error } =
+            await supabaseClient
+                .from("products")
+                .select("*")
+                .order("created_at", { ascending: false });
+
+        if (error) {
+
+            list.textContent = "Unable to load products: " + error.message;
+
+            return;
+
+        }
+
+        list.innerHTML = "";
+
+        if (!data || data.length === 0) {
+
+            list.textContent = "No products have been added yet.";
+
+            return;
+
+        }
+
+        data.forEach(function(product) {
+
+            const item = document.createElement("div");
+
+            item.className = "product";
+
+            const image = document.createElement("img");
+
+            image.src = product.image_url || "";
+            image.alt = product.name;
+
+            const info = document.createElement("div");
+
+            info.className = "product-info";
+
+            const name = document.createElement("strong");
+
+            name.textContent = product.name;
+
+            const details = document.createElement("p");
+
+            details.textContent =
+                product.category + " | KSh " +
+                Number(product.price).toLocaleString("en-KE");
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "Delete";
+
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", function() {
+
+                deleteProduct(product);
+
+            });
+
+            info.append(name, details);
+
+            item.append(image, info, deleteButton);
+
+            list.appendChild(item);
+
+        });
+
+    }
+
+
+    // ==================================
+    // DELETE PRODUCT
+    // ==================================
+
+    async function deleteProduct(product) {
+
+        const confirmed = confirm(
+            "Are you sure you want to delete " + product.name + "?"
+        );
+
+        if (!confirmed) return;
+
+        const { error } = await supabaseClient
+            .from("products")
+            .delete()
+            .eq("id", product.id);
+
+        if (error) {
+
+            alert("Could not delete product: " + error.message);
+
+            return;
+
+        }
+
+        loadAdminProducts();
+
+    }
+
+
+    // ==================================
+    // START ADMIN
+    // ==================================
+
+    checkLogin();
+
+</script>
+
+</body>
+</html>
