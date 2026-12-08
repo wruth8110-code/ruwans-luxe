@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RUWANS LUXE | Admin Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>RUWANS LUXE</h1>
+    <p>ADMIN DASHBOARD</p>
+</header>
+
+<div class="admin-container">
+
+    <h2>Add New Product</h2>
+
+    <form id="productForm">
+
+        <label>Product Name</label>
+        <input
+            type="text"
+            id="productName"
+            placeholder="Example: Ladies Handbag"
+            required
+        >
+
+        <label>Product Category</label>
+        <select id="productCategory" required>
+            <option value="">Select Category</option>
+            <option value="Fashion">Fashion</option>
+            <option value="Beauty">Beauty</option>
+            <option value="Electronics">Electronics</option>
+        </select>
+
+        <label>Product Price (KSh)</label>
+        <input
+            type="number"
+            id="productPrice"
+            min="0"
+            step="0.01"
+            placeholder="Enter price"
+            required
+        >
+
+        <label>Upload Product Picture</label>
+        <input
+            type="file"
+            id="productImage"
+            accept="image/*"
+        >
+
+        <p style="text-align:center; margin:12px;">OR</p>
+
+        <label>Paste Image URL</label>
+        <input
+            type="url"
+            id="imageURL"
+            placeholder="https://example.com/image.jpg"
+        >
+
+        <button type="submit">SAVE PRODUCT</button>
+
+    </form>
+
+    <hr style="margin:30px 0;">
+
+    <h2>Manage Products</h2>
+
+    <div id="adminProductList"></div>
+
+    <br>
+
+    <a href="index.html">Back to Main Website</a>
+
+</div>
+
+<script>
+
+    const productForm = document.getElementById("productForm");
+
+    let products = JSON.parse(
+        localStorage.getItem("products")
+    ) || [];
+
+    // SAVE PRODUCT
+
+    productForm.addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        const name = document.getElementById("productName").value.trim();
+        const category = document.getElementById("productCategory").value;
+        const price = document.getElementById("productPrice").value;
+        const file = document.getElementById("productImage").files[0];
+        const imageURL = document.getElementById("imageURL").value.trim();
+
+        if (!file && !imageURL) {
+            alert("Please upload a picture or paste an image URL.");
+            return;
+        }
+
+        if (file && !file.type.startsWith("image/")) {
+            alert("Please select a valid image file.");
+            return;
+        }
+
+        function saveProduct(image) {
+
+            const product = {
+                id: Date.now() + Math.random(),
+                name: name,
+                category: category,
+                price: Number(price),
+                image: image
+            };
+
+            products.push(product);
+
+            localStorage.setItem(
+                "products",
+                JSON.stringify(products)
+            );
+
+            alert("Product saved successfully!");
+
+            productForm.reset();
+
+            displayAdminProducts();
+        }
+
+        if (file) {
+
+            if (file.size > 4 * 1024 * 1024) {
+                alert("Please choose an image smaller than 4 MB.");
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function() {
+                saveProduct(reader.result);
+            };
+
+            reader.onerror = function() {
+                alert("Unable to read this image. Please try another.");
+            };
+
+            reader.readAsDataURL(file);
+
+        } else {
+
+            saveProduct(imageURL);
+
+        }
+
+    });
+
+    // DISPLAY ADMIN PRODUCTS
+
+    function displayAdminProducts() {
+
+        const list = document.getElementById("adminProductList");
+
+        list.innerHTML = "";
+
+        products.forEach(function(product) {
+
+            const row = document.createElement("div");
+            row.className = "admin-product";
+
+            const image = document.createElement("img");
+            image.src = product.image;
+            image.alt = product.name;
+
+            const details = document.createElement("div");
+
+            const name = document.createElement("h3");
+            name.textContent = product.name;
+
+            const category = document.createElement("p");
+            category.textContent = product.category;
+
+            const price = document.createElement("p");
+            price.textContent = "KSh " + product.price;
+
+            details.append(name, category, price);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-button";
+            deleteButton.textContent = "Delete";
+
+            deleteButton.addEventListener("click", function() {
+                deleteProduct(product.id);
+            });
+
+            row.append(image, details, deleteButton);
+
+            list.appendChild(row);
+
+        });
+
+        if (products.length === 0) {
+            list.textContent = "No products added yet.";
+        }
+
+    }
+
+    // DELETE PRODUCT
+
+    function deleteProduct(id) {
+
+        products = products.filter(function(product) {
+            return product.id !== id;
+        });
+
+        localStorage.setItem(
+            "products",
+            JSON.stringify(products)
+        );
+
+        displayAdminProducts();
+
+    }
+
+    // LOAD SAVED PRODUCTS
+
+    displayAdminProducts();
+
+</script>
+
+</body>
+</html> 
